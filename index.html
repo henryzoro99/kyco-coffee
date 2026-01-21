@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KYCO Coffee Order</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f5f5f5;
+  margin: 0;
+  padding: 0;
+}
+
+header {
+  background: #182a46;
+  color: white;
+  padding: 15px;
+  text-align: center;
+}
+
+.logo-box {
+  display: inline-block;
+  background: white;
+  padding: 10px 20px;
+  border-radius: 20px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  margin-bottom: 10px;
+}
+
+.logo {
+  height: 70px;
+}
+
+.container {
+  max-width: 420px;
+  margin: 30px auto;
+  background: white;
+  padding: 30px;
+  border-radius: 25px;
+  box-shadow: 0 0 10px rgba(0,0,0,0.2);
+}
+
+h2 {
+  text-align: center;
+}
+
+label {
+  display: block;
+  margin-top: 15px;
+  font-weight: bold;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 10px;
+  margin-top: 5px;
+  border-radius: 5px;
+  border: 1px solid #ccc;
+}
+
+.total-box {
+  background: #f0f0f0;
+  padding: 12px;
+  border-radius: 10px;
+  margin-top: 15px;
+  font-weight: bold;
+  text-align: center;
+  font-size: 18px;
+}
+
+button {
+  margin-top: 20px;
+  width: 100%;
+  background: #6f4e37;
+  color: white;
+  border: none;
+  padding: 14px;
+  font-size: 16px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #182a46;
+}
+
+footer {
+  text-align: center;
+  font-size: 12px;
+  color: #777;
+  margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo-box">
+    <img src="D:\Henry wj\E-library\E-Library\FL\KWJ buisness\KYCO web\kyco logo.png" alt="KYCO Logo" class="logo">
+  </div>
+  <p>Order your coffee easily</p>
+</header>
+
+<div class="container">
+<h2>Place Your Order</h2>
+
+<form id="orderForm">
+
+<label>Name</label>
+<input type="text" id="name" required>
+
+<label>Phone</label>
+<input type="tel" id="phone" required>
+
+<label>Coffee</label>
+<select id="coffee" onchange="calculateTotal()">
+  <option value="Americano" data-price="6">Americano - RM6</option>
+  <option value="Latte" data-price="8">Latte - RM8</option>
+  <option value="Cappuccino" data-price="8">Cappuccino - RM8</option>
+  <option value="Matcha Latte" data-price="9">Matcha Latte - RM9</option>
+</select>
+
+<label>Size</label>
+<select id="size" onchange="calculateTotal()">
+  <option value="Small" data-extra="0">Small</option>
+  <option value="Large" data-extra="2">Large (+RM2)</option>
+</select>
+
+<label>Quantity (Qty)</label>
+<input type="number" id="qty" min="1" value="1" onchange="calculateTotal()">
+
+<label>Pickup / Delivery</label>
+<select id="method" onchange="toggleLocation()">
+  <option value="Pickup">Pickup</option>
+  <option value="Delivery">Delivery (+RM3)</option>
+</select>
+
+<div id="locationBox" style="display:none;">
+  <label>Delivery Location (Google Maps Link)</label>
+  <input type="text" id="location" placeholder="Paste location link">
+</div>
+
+<label>Special Note</label>
+<textarea id="note" placeholder="Less sugar, extra ice, etc"></textarea>
+
+<div class="total-box">
+Total: RM <span id="total">0.00</span>
+</div>
+
+<button type="button" onclick="sendOrder()">Send Order</button>
+
+</form>
+</div>
+
+<footer>
+<p>Powered by KYCO Coffee Shop</p>
+</footer>
+
+<script>
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbysO7MwQ4LsA27i0S3BTborNMprBFnZ1uVSqByfarCqy23JvV8g_MuuJ_V7AEtMiq50/exec";
+const WHATSAPP_NUMBER = "60174883088";
+
+function toggleLocation() {
+  let method = document.getElementById("method").value;
+  document.getElementById("locationBox").style.display = method === "Delivery" ? "block" : "none";
+  calculateTotal();
+}
+
+function calculateTotal() {
+  let coffee = document.getElementById("coffee");
+  let size = document.getElementById("size");
+  let qty = parseInt(document.getElementById("qty").value) || 1;
+  let method = document.getElementById("method").value;
+
+  let basePrice = parseFloat(coffee.options[coffee.selectedIndex].dataset.price);
+  let sizeExtra = parseFloat(size.options[size.selectedIndex].dataset.extra);
+  let deliveryFee = method === "Delivery" ? 3 : 0;
+
+  let total = (basePrice + sizeExtra) * qty + deliveryFee;
+  document.getElementById("total").innerText = total.toFixed(2);
+  return total.toFixed(2);
+}
+
+function generateOrderID() {
+  return "KYCO-" + Math.floor(100000 + Math.random() * 900000);
+}
+
+function sendOrder() {
+  let name = document.getElementById("name").value;
+  let phone = document.getElementById("phone").value;
+  let coffee = document.getElementById("coffee").value;
+  let size = document.getElementById("size").value;
+  let qty = document.getElementById("qty").value;
+  let method = document.getElementById("method").value;
+  let location = document.getElementById("location").value;
+  let note = document.getElementById("note").value;
+  let total = calculateTotal();
+  let orderID = generateOrderID();
+
+  if (!name || !phone) { alert("Please fill in name and phone"); return; }
+  if (method === "Delivery" && location === "") { alert("Please enter delivery location"); return; }
+
+  // 生成收据图 Canvas
+  let canvas = document.createElement('canvas');
+  canvas.width = 400;
+  canvas.height = 600;
+  let ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  ctx.fillStyle = '#182a46';
+  ctx.font = 'bold 22px Arial';
+  ctx.fillText('KYCO Coffee', 100, 50);
+
+  ctx.fillStyle = '#000';
+  ctx.font = '16px Arial';
+  ctx.fillText(`Order #: ${orderID}`, 30, 100);
+  ctx.fillText(`Name: ${name}`, 30, 130);
+  ctx.fillText(`Phone: ${phone}`, 30, 160);
+  ctx.fillText(`Coffee: ${coffee}`, 30, 190);
+  ctx.fillText(`Size: ${size}`, 30, 220);
+  ctx.fillText(`Qty: ${qty}`, 30, 250);
+  ctx.fillText(`Method: ${method}`, 30, 280);
+  if(method === 'Delivery'){ ctx.fillText(`Location: ${location}`, 30, 310); }
+  ctx.fillText(`Total: RM ${total}`, 30, 340);
+  ctx.fillText(`Note: ${note}`, 30, 370);
+
+  let dataURL = canvas.toDataURL('image/png');
+  let waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Here is my order')}`;
+
+  window.open(dataURL, '_blank'); // 打开收据图
+  window.open(waUrl, '_blank'); // WhatsApp 下单
+
+  // 发送到 Google Sheet
+  fetch(SHEET_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ orderID, name, phone, coffee, size, qty, method, location, total, note })
+  });
+}
+
+calculateTotal();
+</script>
+
+</body>
+</html>
